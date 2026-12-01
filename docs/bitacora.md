@@ -1,5 +1,16 @@
 # Bitácora — ARS Invest (arsinvest.cl)
 
+## 2026-11-30 — Filtro de bots en el formulario de contacto
+- Hallazgo: desde el 16-11 llegaron 97 avisos de bots (nombre y mensaje de letras al azar, motivo "Inversionista") y salieron 88 acuses desde contacto@webguru.cl a correos de terceros reales (gmx.de, web.de, Gmail con puntos). Riesgo para la reputación de la casilla de WebGuru. El aviso interno llega a alfredo.grossi@gmail.com (`CONTACTO_DESTINO`), no a ARS.
+- Hecho: [api/_filtro.js](../api/_filtro.js) descarta el envío con campo trampa lleno, sin tiempo de llenado o con menos de 3 s, o con nombre o mensaje de letras al azar. Al bot se le responde `ok` sin mandar ningún correo. [src/components/FormularioContacto.jsx](../src/components/FormularioContacto.jsx) agrega el campo trampa oculto y el tiempo. Tests en [api/_filtro.test.js](../api/_filtro.test.js).
+- Verificado: tests 11/11 y build de 25 rutas. Publicado en arsinvest.cl. En vivo, tres envíos tipo bot a la API (sin tiempo, letras al azar, trampa) responden 200 y no sale ningún correo (enviados 10/7 antes y después). Un envío real desde el formulario en el navegador sí sale (11/8).
+- Pendiente (Alfredo): decidir si `CONTACTO_DESTINO` pasa a una casilla de ARS. Si los bots se adaptan, agregar Cloudflare Turnstile.
+
+## 2026-11-13 — Correo de entrega del sitio a Arturo
+- Hecho: correo "Entrega del nuevo sitio de ARS Invest — arsinvest.cl" enviado desde contacto@webguru.cl a arturo@arsinvest.cl, sin copia. Dice qué incluye el sitio y qué se cambió en el dominio.
+- Decisión (Alfredo): el correo no pide respuesta ni menciona los pendientes de validación ni la clave del hosting.
+- Verificado: el SMTP no rechazó ningún destinatario y el correo está en `[Gmail]/Enviados` (13-nov, 13:16 PST).
+
 ## 2026-11-13 — Sitio nuevo publicado en arsinvest.cl
 - Hecho: en el Zone Editor del cPanel (cuenta en int14.cpanelhost.cl, clave nueva entregada por Alfredo), `A` de `arsinvest.cl` pasó de 138.117.148.164 a `76.76.21.21` y `CNAME` de `www` de `arsinvest.cl` a `cname.vercel-dns.com`, ambos con TTL 3600. El resto de la zona no se tocó: MX de Google, DKIM, SPF, `mail`, `cpanel`, `webmail` y `ftp`. Antes del cambio se guardó un respaldo de la zona fuera del repo, en el scratchpad de la sesión.
 - Hecho: `noindex` retirado de [vercel.json](../vercel.json) y `VITE_SITIO=https://arsinvest.cl` definido en Vercel (Production). Deploy a producción con alias en arsinvest.cl.

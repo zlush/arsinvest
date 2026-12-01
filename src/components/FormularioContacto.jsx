@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { motivosContacto } from '../content/sitio.js'
 
@@ -53,6 +53,15 @@ export default function FormularioContacto() {
   const [errores, setErrores] = useState({})
   const [estado, setEstado] = useState('inicial') // inicial | enviando | enviado | error
 
+  // Filtro de bots (api/_filtro.js): cuándo se montó el formulario y un campo
+  // trampa que una persona no ve. En un efecto y no en el render, para que el
+  // HTML prerenderizado no lleve una hora fija.
+  const montado = useRef(0)
+  const trampa = useRef(null)
+  useEffect(() => {
+    montado.current = Date.now()
+  }, [])
+
   const actualizar = (campo) => (e) => {
     setDatos((prev) => ({ ...prev, [campo]: e.target.value }))
     if (errores[campo]) setErrores((prev) => ({ ...prev, [campo]: undefined }))
@@ -71,7 +80,11 @@ export default function FormularioContacto() {
       const respuesta = await fetch('/api/contacto', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(datos),
+        body: JSON.stringify({
+          ...datos,
+          sitio: trampa.current?.value || '',
+          t: montado.current ? Date.now() - montado.current : 0,
+        }),
       })
       if (!respuesta.ok) throw new Error('Respuesta no exitosa')
       setDatos(VACIO)
@@ -101,6 +114,12 @@ export default function FormularioContacto() {
 
   return (
     <form onSubmit={enviar} noValidate className="space-y-6">
+      {/* Campo trampa: fuera de pantalla, fuera del tabulador y oculto para
+          lectores de pantalla. Solo un bot lo llena. */}
+      <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+        <label htmlFor="sitio">Sitio web</label>
+        <input id="sitio" name="sitio" type="text" tabIndex={-1} autoComplete="off" ref={trampa} defaultValue="" />
+      </div>
       <Campo id="nombre" etiqueta="Nombre" error={errores.nombre}>
         <input
           id="nombre"

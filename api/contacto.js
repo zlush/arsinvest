@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer'
 import { contacto, direccionCompleta } from '../src/content/contacto.js'
+import { pareceBot } from './_filtro.js'
 
 /** Dominio del sitio, para los enlaces del acuse. */
 const SITIO = (process.env.VITE_SITIO || 'https://arsinvest.cl').replace(/\/$/, '')
@@ -59,6 +60,13 @@ export default async function handler(req, res) {
   const { nombre, correo, telefono, motivo, mensaje } = req.body || {}
   if (!nombre?.trim() || !correo?.trim() || !motivo || !mensaje?.trim()) {
     return res.status(400).json({ error: 'Faltan datos obligatorios' })
+  }
+
+  // Al bot se le responde "ok" para que no ajuste su táctica, pero no sale
+  // ningún correo: ni el aviso a ARS ni el acuse al tercero que puso de correo.
+  if (pareceBot(req.body)) {
+    console.warn('contacto: envío descartado por filtro de bots')
+    return res.status(200).json({ ok: true })
   }
 
   const transporte = nodemailer.createTransport({
